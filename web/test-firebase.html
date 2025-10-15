@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firebase API Key Test</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 40px;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      max-width: 600px;
+      width: 100%;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2rem;
+    }
+    .result-box {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+      font-family: 'Courier New', monospace;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .success {
+      background: rgba(46, 204, 113, 0.3);
+      border-left: 4px solid #2ecc71;
+    }
+    .error {
+      background: rgba(231, 76, 60, 0.3);
+      border-left: 4px solid #e74c3c;
+    }
+    .loading {
+      background: rgba(241, 196, 15, 0.3);
+      border-left: 4px solid #f1c40f;
+    }
+    .button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      margin: 10px 5px;
+      transition: all 0.3s;
+      font-weight: 600;
+    }
+    .button:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    .button:disabled {
+      background: #95a5a6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .step {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 15px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .step-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    .icon {
+      font-size: 3rem;
+      text-align: center;
+      margin: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔥 Firebase API Key Test</h1>
+    
+    <div id="step1" class="step">
+      <div class="step-title">Step 1: Initialize Firebase</div>
+      <div class="result-box loading" id="initResult">Testing Firebase initialization...</div>
+    </div>
+
+    <div id="step2" class="step">
+      <div class="step-title">Step 2: Test Authentication</div>
+      <button class="button" id="testAuthBtn" onclick="testAuth()" disabled>Test Authentication</button>
+      <div class="result-box" id="authResult" style="display: none;"></div>
+    </div>
+
+    <div id="step3" class="step">
+      <div class="step-title">Step 3: Solution (If Failed)</div>
+      <div class="result-box" id="solution" style="display: none;"></div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBF7Tnmnsh_9CKIQCqXx83Olyh_Ykaeo5I",
+      authDomain: "smartlogin-bf2f7.firebaseapp.com",
+      databaseURL: "https://smartlogin-bf2f7-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "smartlogin-bf2f7",
+      storageBucket: "smartlogin-bf2f7.firebasestorage.app",
+      messagingSenderId: "367310515550",
+      appId: "1:367310515550:android:daeff0b582f215d8a8f3cf"
+    };
+
+    let auth;
+    let initSuccess = false;
+
+    // Step 1: Initialize Firebase
+    setTimeout(() => {
+      const initResult = document.getElementById('initResult');
+      try {
+        firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        
+        initResult.className = 'result-box success';
+        initResult.innerHTML = 
+          '✅ SUCCESS!\n\n' +
+          'Firebase initialized successfully.\n' +
+          'Project: ' + firebaseConfig.projectId + '\n' +
+          'Auth Domain: ' + firebaseConfig.authDomain;
+        
+        document.getElementById('testAuthBtn').disabled = false;
+        initSuccess = true;
+        
+      } catch (error) {
+        initResult.className = 'result-box error';
+        initResult.innerHTML = 
+          '❌ INITIALIZATION FAILED\n\n' +
+          'Error: ' + error.message + '\n\n' +
+          'This usually means:\n' +
+          '1. Firebase SDK failed to load\n' +
+          '2. Network connection issue\n' +
+          '3. Invalid configuration';
+        
+        showSolution('init');
+      }
+    }, 500);
+
+    // Step 2: Test Authentication
+    async function testAuth() {
+      const authResult = document.getElementById('authResult');
+      const testBtn = document.getElementById('testAuthBtn');
+      
+      authResult.style.display = 'block';
+      authResult.className = 'result-box loading';
+      authResult.textContent = '⏳ Testing authentication with admin credentials...';
+      testBtn.disabled = true;
+
+      try {
+        const userCredential = await auth.signInWithEmailAndPassword(
+          'ctu-barili@gmail.com',
+          'ctubarili123'
+        );
+
+        authResult.className = 'result-box success';
+        authResult.innerHTML = 
+          '✅ AUTHENTICATION SUCCESS!\n\n' +
+          'User Email: ' + userCredential.user.email + '\n' +
+          'User UID: ' + userCredential.user.uid + '\n\n' +
+          '🎉 Your Firebase API key is working correctly!\n' +
+          'You can now use the admin panel and diagnostic tool.';
+
+        // Sign out after test
+        await auth.signOut();
+
+      } catch (error) {
+        authResult.className = 'result-box error';
+        
+        let errorMsg = '❌ AUTHENTICATION FAILED\n\n';
+        errorMsg += 'Error Code: ' + error.code + '\n';
+        errorMsg += 'Error Message: ' + error.message + '\n\n';
+        
+        if (error.code === 'auth/api-key-not-valid' || error.code === 'auth/invalid-api-key') {
+          errorMsg += '🔴 PROBLEM: API Key is invalid or restricted\n\n';
+          showSolution('api-key');
+        } else if (error.code === 'auth/user-not-found') {
+          errorMsg += '🔴 PROBLEM: Admin account not found\n\n';
+          showSolution('user-not-found');
+        } else if (error.code === 'auth/wrong-password') {
+          errorMsg += '🔴 PROBLEM: Wrong password\n\n';
+          showSolution('wrong-password');
+        } else if (error.code === 'auth/too-many-requests') {
+          errorMsg += '🔴 PROBLEM: Too many failed attempts\n\n';
+          showSolution('too-many-requests');
+        } else {
+          errorMsg += '🔴 UNKNOWN ERROR\n\n';
+          showSolution('unknown');
+        }
+        
+        authResult.textContent = errorMsg;
+        testBtn.disabled = false;
+      }
+    }
+
+    function showSolution(type) {
+      const solution = document.getElementById('solution');
+      solution.style.display = 'block';
+      
+      if (type === 'api-key') {
+        solution.className = 'result-box error';
+        solution.innerHTML = 
+          '🔧 HOW TO FIX API KEY ERROR:\n\n' +
+          '1. Go to Google Cloud Console:\n' +
+          '   https://console.cloud.google.com/\n\n' +
+          '2. Select project: smartlogin-39bce\n\n' +
+          '3. Go to: APIs & Services → Credentials\n\n' +
+          '4. Find API key: AIzaSyCRcU08...\n\n' +
+          '5. Click on the key to edit\n\n' +
+          '6. Set "Application restrictions" to: None\n\n' +
+          '7. Set "API restrictions" to: Don\'t restrict key\n\n' +
+          '8. Click SAVE\n\n' +
+          '9. Wait 1-2 minutes\n\n' +
+          '10. Clear browser cache (Ctrl+Shift+Delete)\n\n' +
+          '11. Refresh this page and test again\n\n' +
+          '📚 Detailed guide: See FIREBASE_API_KEY_FIX.md';
+          
+      } else if (type === 'user-not-found') {
+        solution.className = 'result-box error';
+        solution.innerHTML = 
+          '🔧 HOW TO CREATE ADMIN ACCOUNT:\n\n' +
+          '1. Go to Firebase Console:\n' +
+          '   https://console.firebase.google.com/\n\n' +
+          '2. Select project: smartlogin-39bce\n\n' +
+          '3. Go to: Authentication → Users\n\n' +
+          '4. Click "Add user" button\n\n' +
+          '5. Email: ctu-barili@gmail.com\n' +
+          '6. Password: ctubarili123\n\n' +
+          '7. Click "Add user"\n\n' +
+          '8. Refresh this page and test again';
+          
+      } else if (type === 'wrong-password') {
+        solution.className = 'result-box error';
+        solution.innerHTML = 
+          '🔧 PASSWORD ISSUE:\n\n' +
+          'The admin account exists but password is incorrect.\n\n' +
+          'Option 1 - Reset Password:\n' +
+          '1. Firebase Console → Authentication → Users\n' +
+          '2. Find: ctu-barili@gmail.com\n' +
+          '3. Click "..." → Reset password\n' +
+          '4. Set to: ctubarili123\n\n' +
+          'Option 2 - Update in code:\n' +
+          '1. Check what password you used when creating the account\n' +
+          '2. Update all files to use that password';
+          
+      } else if (type === 'too-many-requests') {
+        solution.className = 'result-box error';
+        solution.innerHTML = 
+          '🔧 TOO MANY ATTEMPTS:\n\n' +
+          'Firebase has temporarily blocked this account due to\n' +
+          'too many failed login attempts.\n\n' +
+          'Solutions:\n' +
+          '1. Wait 15-30 minutes and try again\n' +
+          '2. Reset the password in Firebase Console\n' +
+          '3. Use a different browser or incognito mode';
+          
+      } else {
+        solution.className = 'result-box error';
+        solution.innerHTML = 
+          '🔧 GENERAL TROUBLESHOOTING:\n\n' +
+          '1. Check internet connection\n' +
+          '2. Clear browser cache\n' +
+          '3. Try incognito mode\n' +
+          '4. Check Firebase Console for errors\n' +
+          '5. Verify all Firebase services are enabled\n' +
+          '6. Check FIREBASE_API_KEY_FIX.md for detailed guide';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firebase Diagnostic Tool</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #007BA7, #15373F);
+      color: white;
+      padding: 20px;
+      margin: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 30px;
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .test-section {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      border-left: 4px solid #2ECC71;
+    }
+    .test-section.error {
+      border-left-color: #E74C3C;
+    }
+    .test-section.warning {
+      border-left-color: #F39C12;
+    }
+    .test-title {
+      font-size: 1.3rem;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .test-result {
+      margin: 10px 0;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .button {
+      background: #007BA7;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      margin: 5px;
+      transition: all 0.3s;
+    }
+    .button:hover {
+      background: #006491;
+      transform: translateY(-2px);
+    }
+    .status {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-left: 10px;
+    }
+    .status.success {
+      background: #2ECC71;
+    }
+    .status.error {
+      background: #E74C3C;
+    }
+    .status.loading {
+      background: #F39C12;
+    }
+    .console-log {
+      background: #15373F;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .log-entry {
+      margin: 5px 0;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+    }
+    .log-entry.info {
+      color: #3498DB;
+    }
+    .log-entry.success {
+      color: #2ECC71;
+    }
+    .log-entry.error {
+      color: #E74C3C;
+    }
+    .log-entry.warning {
+      color: #F39C12;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔍 Firebase Diagnostic Tool</h1>
+    
+    <div class="test-section" id="connectionTest">
+      <div class="test-title">
+        1. Firebase Connection Test
+        <span class="status loading" id="connectionStatus">Testing...</span>
+      </div>
+      <div class="test-result" id="connectionResult">Checking Firebase connection...</div>
+    </div>
+
+    <div class="test-section" id="authTest">
+      <div class="test-title">
+        2. Authentication Test
+        <span class="status loading" id="authStatus">Testing...</span>
+      </div>
+      <div class="test-result" id="authResult">Checking authentication...</div>
+      <button class="button" onclick="testLogin()">Test Admin Login</button>
+    </div>
+
+    <div class="test-section" id="databaseTest">
+      <div class="test-title">
+        3. Database Read Test
+        <span class="status loading" id="databaseStatus">Testing...</span>
+      </div>
+      <div class="test-result" id="databaseResult">Checking database access...</div>
+    </div>
+
+    <div class="test-section" id="dataTest">
+      <div class="test-title">
+        4. Data Structure Test
+        <span class="status loading" id="dataStatus">Testing...</span>
+      </div>
+      <div class="test-result" id="dataResult">Checking data structure...</div>
+    </div>
+
+    <div class="test-section" id="createTest">
+      <div class="test-title">
+        5. Test Account Creation
+      </div>
+      <button class="button" onclick="createTestAccount()">Create Test Teacher Account</button>
+      <div class="test-result" id="createResult"></div>
+    </div>
+
+    <div class="console-log">
+      <strong>Console Log:</strong>
+      <div id="consoleLog"></div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+
+  <script>
+    // Firebase Configuration (from google-services.json)
+    const firebaseConfig = {
+      apiKey: "AIzaSyBF7Tnmnsh_9CKIQCqXx83Olyh_Ykaeo5I",
+      authDomain: "smartlogin-bf2f7.firebaseapp.com",
+      databaseURL: "https://smartlogin-bf2f7-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "smartlogin-bf2f7",
+      storageBucket: "smartlogin-bf2f7.firebasestorage.app",
+      messagingSenderId: "367310515550",
+      appId: "1:367310515550:android:daeff0b582f215d8a8f3cf"
+    };
+
+    // Custom console logger
+    const consoleLogDiv = document.getElementById('consoleLog');
+    function log(message, type = 'info') {
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+      consoleLogDiv.appendChild(entry);
+      consoleLogDiv.scrollTop = consoleLogDiv.scrollHeight;
+      console.log(message);
+    }
+
+    function setStatus(elementId, status, message) {
+      const statusEl = document.getElementById(elementId);
+      statusEl.className = `status ${status}`;
+      statusEl.textContent = status === 'success' ? '✓ Passed' : status === 'error' ? '✗ Failed' : '⏳ Testing...';
+      
+      const sectionId = elementId.replace('Status', 'Test');
+      const section = document.getElementById(sectionId);
+      section.className = `test-section ${status}`;
+    }
+
+    // Initialize Firebase
+    let auth, database;
+    
+    try {
+      firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth();
+      database = firebase.database();
+      log('Firebase initialized successfully', 'success');
+      
+      // Test 1: Firebase Connection
+      setTimeout(() => {
+        setStatus('connectionStatus', 'success');
+        document.getElementById('connectionResult').textContent = 
+          'Firebase SDK loaded and initialized successfully.\n' +
+          'Project ID: ' + firebaseConfig.projectId + '\n' +
+          'Database URL: ' + firebaseConfig.databaseURL;
+        log('Firebase connection test passed', 'success');
+      }, 500);
+      
+    } catch (error) {
+      log('Firebase initialization failed: ' + error.message, 'error');
+      setStatus('connectionStatus', 'error');
+      document.getElementById('connectionResult').textContent = 
+        'Error: ' + error.message;
+    }
+
+    // Test 2: Authentication
+    auth.onAuthStateChanged((user) => {
+      if (user) {
+        log('User authenticated: ' + user.email, 'success');
+        setStatus('authStatus', 'success');
+        document.getElementById('authResult').textContent = 
+          'Authenticated as: ' + user.email + '\n' +
+          'UID: ' + user.uid;
+      } else {
+        log('No user authenticated', 'warning');
+        setStatus('authStatus', 'warning');
+        document.getElementById('authResult').textContent = 
+          'No user currently authenticated. Click "Test Admin Login" to authenticate.';
+      }
+    });
+
+    // Test 3: Database Read
+    setTimeout(async () => {
+      try {
+        log('Testing database read permissions...', 'info');
+        
+        // Test reading from each node
+        const tests = [
+          { path: 'pendingUsers', name: 'Pending Users' },
+          { path: 'user', name: 'Approved Users' },
+          { path: 'rejectedUsers', name: 'Rejected Users' }
+        ];
+
+        let results = '';
+        let allPassed = true;
+
+        for (const test of tests) {
+          try {
+            const snapshot = await database.ref(test.path).once('value');
+            const count = snapshot.exists() ? snapshot.numChildren() : 0;
+            results += `✓ ${test.name}: ${count} records found\n`;
+            log(`${test.name}: ${count} records`, 'success');
+            
+            if (snapshot.exists()) {
+              results += `  Sample data: ${JSON.stringify(Object.keys(snapshot.val())[0])}\n`;
+            }
+          } catch (error) {
+            results += `✗ ${test.name}: Error - ${error.message}\n`;
+            log(`${test.name} error: ${error.message}`, 'error');
+            allPassed = false;
+          }
+        }
+
+        document.getElementById('databaseResult').textContent = results;
+        setStatus('databaseStatus', allPassed ? 'success' : 'error');
+        
+      } catch (error) {
+        log('Database read test failed: ' + error.message, 'error');
+        setStatus('databaseStatus', 'error');
+        document.getElementById('databaseResult').textContent = 'Error: ' + error.message;
+      }
+    }, 1000);
+
+    // Test 4: Data Structure
+    setTimeout(async () => {
+      try {
+        log('Checking data structure...', 'info');
+        
+        const snapshot = await database.ref('pendingUsers').limitToFirst(1).once('value');
+        let results = '';
+        
+        if (snapshot.exists()) {
+          const firstKey = Object.keys(snapshot.val())[0];
+          const firstItem = snapshot.val()[firstKey];
+          results += 'Sample pending user structure:\n';
+          results += JSON.stringify(firstItem, null, 2);
+          
+          // Check required fields
+          const requiredFields = ['userEmail', 'userName', 'userPassword', 'accountStatus'];
+          const missingFields = requiredFields.filter(field => !firstItem[field]);
+          
+          if (missingFields.length > 0) {
+            results += '\n\n⚠️ Missing fields: ' + missingFields.join(', ');
+            setStatus('dataStatus', 'warning');
+          } else {
+            results += '\n\n✓ All required fields present';
+            setStatus('dataStatus', 'success');
+          }
+          
+          log('Data structure check completed', 'success');
+        } else {
+          results = 'No pending users found to check structure.\nCreate a test account first.';
+          setStatus('dataStatus', 'warning');
+          log('No data to check structure', 'warning');
+        }
+        
+        document.getElementById('dataResult').textContent = results;
+        
+      } catch (error) {
+        log('Data structure check failed: ' + error.message, 'error');
+        setStatus('dataStatus', 'error');
+        document.getElementById('dataResult').textContent = 'Error: ' + error.message;
+      }
+    }, 2000);
+
+    // Test Login Function
+    async function testLogin() {
+      const email = 'ctu-barili@gmail.com';
+      const password = 'ctubarili123';
+      
+      try {
+        log('Attempting to login with admin credentials...', 'info');
+        const userCredential = await auth.signInWithEmailAndPassword(email, password);
+        log('Login successful!', 'success');
+        alert('Login successful! User: ' + userCredential.user.email);
+      } catch (error) {
+        log('Login failed: ' + error.message, 'error');
+        
+        if (error.code === 'auth/user-not-found') {
+          alert('Admin account not found in Firebase Auth.\n\nPlease create the admin account first:\n1. Go to Firebase Console\n2. Authentication > Users\n3. Add user: ' + email);
+        } else {
+          alert('Login error: ' + error.message);
+        }
+      }
+    }
+
+    // Create Test Account
+    async function createTestAccount() {
+      const testEmail = 'test.teacher' + Date.now() + '@example.com';
+      const testName = 'Test Teacher';
+      const testPassword = 'testpass123';
+      
+      try {
+        log('Creating test teacher account...', 'info');
+        document.getElementById('createResult').textContent = 'Creating account...';
+        
+        // Create auth user
+        const userCredential = await auth.createUserWithEmailAndPassword(testEmail, testPassword);
+        log('Firebase Auth account created', 'success');
+        
+        // Write to database
+        await database.ref('pendingUsers/' + userCredential.user.uid).set({
+          userUid: userCredential.user.uid,
+          userEmail: testEmail,
+          userName: testName,
+          displayName: testName,
+          userPassword: testPassword,
+          accountStatus: 'pending',
+          createdAt: Date.now()
+        });
+        
+        log('Database record created successfully', 'success');
+        
+        document.getElementById('createResult').textContent = 
+          '✓ Test account created successfully!\n\n' +
+          'Email: ' + testEmail + '\n' +
+          'Password: ' + testPassword + '\n' +
+          'UID: ' + userCredential.user.uid + '\n\n' +
+          'Check the admin panel - it should appear immediately in Pending Requests.';
+        
+        // Sign out the test user
+        await auth.signOut();
+        log('Signed out test user', 'info');
+        
+      } catch (error) {
+        log('Test account creation failed: ' + error.message, 'error');
+        document.getElementById('createResult').textContent = 
+          '✗ Error creating test account:\n' + error.message;
+      }
+    }
+  </script>
+</body>
+</html>
